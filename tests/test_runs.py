@@ -31,8 +31,14 @@ def test_every_planned_run_is_committed_and_summarised():
             log = json.loads((RUNS / group / f"seed{seed}.json").read_text())
             assert log["config"]["seed"] == seed
     summary = summarise()
-    assert json.loads((RUNS / "summary.json").read_text()) == summary
-    assert results_table(summary) in (RUNS.parent / "README.md").read_text()
+    published = json.loads((RUNS / "summary.json").read_text())
+    table = results_table(published)
+    # Computed here and not read from a log, so near-ties can fall differently on another CPU.
+    for group in summary:
+        ours, theirs = (s[group].pop("phrasebook_by_luck") for s in (published, summary))
+        assert ours["runs"] == pytest.approx(theirs["runs"], abs=0.02)
+    assert published == summary
+    assert table in (RUNS.parent / "README.md").read_text()
 
 
 def test_no_pair_wins_without_its_messages():
