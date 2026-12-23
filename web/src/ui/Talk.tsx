@@ -16,6 +16,7 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
   const [game, setGame] = useState<Deal | null>(null);
   const [phase, setPhase] = useState<Phase>("dealing");
   const [draft, setDraft] = useState<number[]>([]);
+  const [hush, setHush] = useState(false); // some Scouts have a crystal they name by staying silent
   const [heard, setHeard] = useState<Message | null>(null);
   const [result, setResult] = useState<{ won: boolean; picked: number } | null>(null);
   const [score, setScore] = useState({ won: 0, played: 0 });
@@ -30,6 +31,7 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
     const dealt = randomDeal();
     setGame(dealt);
     setDraft([]);
+    setHush(false);
     setHeard(null);
     setResult(null);
     setPhase("dealing");
@@ -65,7 +67,7 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
   }
 
   async function send() {
-    if (phase !== "turn" || !game || !draft.length) return;
+    if (phase !== "turn" || !game || !(draft.length || hush)) return;
     const message = [...draft, 0, 0].slice(0, 3);
     setPhase("acting");
     await stage.send(message);
@@ -94,7 +96,10 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
       if ((event.target as HTMLElement).closest("input, select, textarea, dialog")) return;
       const n = Number(event.key);
       if (phase !== "turn") return;
-      if (n >= 1 && n <= 8) setDraft((d) => (d.length < 3 ? [...d, n] : d));
+      if (n >= 1 && n <= 8) {
+        setHush(false);
+        setDraft((d) => (d.length < 3 ? [...d, n] : d));
+      }
       else if (event.key === "Backspace") setDraft((d) => d.slice(0, -1));
       else if (event.key === "Enter" && !(event.target as HTMLElement).closest("button, a")) void send();
     };
@@ -147,6 +152,7 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
             {GLYPHS.map((g, i) => (
               <button key={g.name} type="button" class="key" aria-label={g.name} title={`${g.name} (${i + 1})`}
                 disabled={phase !== "turn" || draft.length >= 3} onClick={(e) => {
+                  setHush(false);
                   setDraft([...draft, i + 1]);
                   // After a mouse click, Enter means "send", not "this glyph again".
                   if (e.detail) root.current?.focus({ preventScroll: true });
@@ -163,14 +169,16 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
             {phase === "over" ? (
               <button ref={next} type="button" class="k-btn primary" onClick={() => setRound(round + 1)}>Next crystal</button>
             ) : (
-              <button ref={ready} type="button" class="k-btn primary" onClick={() => void send()} disabled={phase !== "turn" || !draft.length}>Send</button>
+              <button ref={ready} type="button" class="k-btn primary" onClick={() => void send()} disabled={phase !== "turn" || !(draft.length || hush)}>{hush ? "Send silence" : "Send"}</button>
             )}
             {result ? (
               <span class="aside">The Scout says <Words message={scout.say(goal)} small /></span>
             ) : (
               <button type="button" class="quiet" disabled={phase !== "turn"} onClick={() => {
                 borrowed.current = true;
-                setDraft(scout.say(goal).filter((t) => t > 0));
+                const words = scout.say(goal).filter((t) => t > 0);
+                setHush(!words.length);
+                setDraft(words);
               }}>
                 Stuck? Use the Scout’s words
               </button>

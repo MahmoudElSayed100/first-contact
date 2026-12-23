@@ -1,6 +1,7 @@
 // Plays every mode of the built site in a real Chrome, with the mouse and the keyboard, on a
 // desktop and a phone. Needs `npm run build` first, and CHROME_PATH.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 
@@ -12,8 +13,9 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
-async function visit(options, play = true) {
+async function visit(options, { play = true, route } = {}) {
   const page = await (await browser.newContext(options)).newPage();
+  if (route) await page.route(...route);
   page.setDefaultTimeout(20_000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -107,13 +109,34 @@ async function grow() {
   await page.locator("text=Start a new planet").click();
   // Talking to a pair you grew used to hang: the practice game cleared the stage behind it.
   await page.locator(".grow >> text=Talk to them").click({ timeout: 240_000 });
-  assert((await speak(page, 4)) >= 2, "the new pair understands its own words");
+  assert((await speak(page, 6)) >= 2, "the new pair understands its own words");
+  await page.close();
+}
+
+/** A Scout whose word for everything is silence. Real pairs often have one crystal like that. */
+async function silence() {
+  const mute = async (route) => {
+    const [info] = JSON.parse(readFileSync(new URL("../dist/planets/index.json", import.meta.url)));
+    const body = readFileSync(new URL("../dist/planets/a.bin", import.meta.url));
+    let at = info.floats * (info.snapshots.length - 1);
+    for (const [net, name, shape] of info.shapes) {
+      if (net === "scout" && name === "say.bias") body.writeUInt16LE(0x7000, at * 2); // glyph 0 is "stop"
+      at += shape.reduce((a, b) => a * b, 1);
+    }
+    await route.fulfill({ body, contentType: "application/octet-stream" });
+  };
+  const page = await visit({ viewport: { width: 1280, height: 760 } }, { route: ["**/planets/a.bin", mute] });
+  await tab(page, "Talk");
+  await page.locator("text=Stuck?").click();
+  await focused(page, "Send silence");
+  await page.keyboard.press("Enter");
+  await focused(page, "Next crystal");
   await page.close();
 }
 
 /** Scrolling the planet out of sight stops the drawing. */
 async function rest() {
-  const page = await visit({ viewport: { width: 700, height: 500 } }, false);
+  const page = await visit({ viewport: { width: 700, height: 500 } }, { play: false });
   const ticks = (seconds) => page.evaluate(async (s) => {
     const { stage } = window;
     const tick = stage.tick;
@@ -131,7 +154,7 @@ async function rest() {
 }
 
 const phone = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" };
-await Promise.all([modes({ viewport: { width: 1280, height: 760 } }), modes(phone), grow(), rest()]);
+await Promise.all([modes({ viewport: { width: 1280, height: 760 } }), modes(phone), grow(), silence(), rest()]);
 assert.deepEqual(errors, []);
 console.log("every mode plays, no script errors");
 await browser.close();
