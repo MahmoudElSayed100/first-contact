@@ -137,24 +137,22 @@ async function silence() {
 /** Scrolling the planet out of sight stops the drawing. */
 async function rest() {
   const page = await visit({ viewport: { width: 700, height: 500 } }, { play: false });
-  const ticks = (seconds) => page.evaluate(async (s) => {
-    const { stage } = window;
-    const tick = stage.tick;
-    let n = 0;
-    stage.tick = (dt) => { n++; };
-    await new Promise((r) => setTimeout(r, s * 1000));
-    stage.tick = tick;
-    return n;
-  }, seconds);
-  assert((await ticks(1)) > 0);
+  await page.evaluate(() => {
+    window.ticks = 0;
+    window.stage.tick = () => { window.ticks++; };
+  });
+  await page.waitForFunction(() => window.ticks > 0);
   await page.evaluate(() => document.querySelector("#limits").scrollIntoView({ behavior: "instant" }));
-  await page.waitForTimeout(500);
-  assert.equal(await ticks(1), 0);
+  await page.waitForTimeout(1500);
+  const before = await page.evaluate(() => window.ticks);
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.ticks), before);
   await page.close();
 }
 
 const phone = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" };
-await Promise.all([modes({ viewport: { width: 1280, height: 760 } }), modes(phone), grow(), silence(), rest()]);
+await rest(); // on its own: it counts frames, and the others keep the machine busy
+await Promise.all([modes({ viewport: { width: 1280, height: 760 } }), modes(phone), grow(), silence()]);
 assert.deepEqual(errors, []);
 console.log("every mode plays, no script errors");
 await browser.close();
