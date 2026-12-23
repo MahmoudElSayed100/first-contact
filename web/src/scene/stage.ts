@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { crystalName } from "../game";
 import { Clock, ease } from "./clock";
 import { disposeCrystal, glyphTexture, halo, makeCrystal, makeShip, Robot, type Crystal } from "./models";
+import { spread, type Tag } from "./tags";
 import { PALETTES, type Palette, type Theme } from "./palette";
 
 export type Fate = "open" | "cut" | "shuffled";
@@ -54,6 +55,7 @@ export class Stage {
   private planets: [scout: string, explorer: string] = ["a", "a"];
   private frame = 0;
   private last = 0;
+  private inView = true;
   manual = false;
 
   constructor(private readonly host: HTMLElement, readonly still: boolean) {
@@ -125,6 +127,8 @@ export class Stage {
       if (hit) this.onPick?.(this.crystals.findIndex((c) => c.body === hit.object));
     });
     new ResizeObserver(() => this.resize()).observe(host);
+    // Nobody is watching once the page has scrolled past, so spare the battery.
+    new IntersectionObserver(([entry]) => (this.inView = entry!.isIntersecting)).observe(host);
     document.addEventListener("visibilitychange", () => (this.last = 0));
     this.paint();
     this.resize();
@@ -501,7 +505,11 @@ export class Stage {
 
   private loop(time: number) {
     this.frame = requestAnimationFrame(this.loop);
-    if (this.manual || document.hidden) return;
+    if (this.manual) return;
+    if (document.hidden || !this.inView) {
+      this.last = 0;
+      return;
+    }
     const dt = this.last ? Math.min(0.1, (time - this.last) / 1000) : 0.016;
     this.last = time;
     this.tick(dt);
@@ -547,20 +555,21 @@ export class Stage {
   private render() {
     this.renderer.render(this.world, this.camera);
     const { clientWidth: w, clientHeight: h } = this.host;
-    const place = (el: HTMLElement, at: THREE.Vector3, above = false) => {
-      const p = at.project(this.camera);
-      el.style.transform = `translate(-50%, ${above ? -100 : 0}%) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
-    };
     this.camera.updateMatrixWorld();
-    this.crystals.forEach((c, i) => {
+    // The middle tag sits above its crystal, clear of the robot. On a phone the whole back row
+    // does, or it would cover the front row.
+    const above = (i: number) => i === 2 || ((this.portrait || w <= 720) && (i === 1 || i === 3));
+    const tags = this.crystals.map((c, i): Tag => {
       const at = this.spots[i]!.clone();
-      // The middle tag sits above its crystal, clear of its neighbours and of the robot.
-      // On a tall screen the whole back row does, or it would cover the front row.
-      const above = i === 2 || (this.portrait && (i === 1 || i === 3));
-      at.y = above ? c.size * 2.3 + 0.25 : -0.12;
-      at.z += above ? 0 : 0.55;
-      place(this.buttons[i]!, at, above);
+      at.y = above(i) ? c.size * 2.3 + 0.25 : -0.12;
+      at.z += above(i) ? 0 : 0.55;
+      at.project(this.camera);
+      const { offsetWidth: width, offsetHeight: height } = this.buttons[i]!;
+      const y = ((1 - at.y) / 2) * h;
+      return { x: ((at.x + 1) / 2) * w, y: above(i) ? y - height : y, width, height, up: above(i) };
     });
+    spread(tags, [1, 3, 0, 4, 2]);
+    tags.forEach((t, i) => (this.buttons[i]!.style.transform = `translate(-50%, 0) translate(${t.x}px, ${t.y}px)`));
     if (this.hologram) {
       const at = this.hologram.root.position.clone();
       at.y = 5.95 + this.hologram.size * 0.95; // above the hologram, clear of the names on the ground

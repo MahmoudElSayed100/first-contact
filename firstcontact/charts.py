@@ -10,6 +10,8 @@ import matplotlib
 matplotlib.use("svg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from .experiments import whole  # noqa: E402
+
 THEMES = {
     "dark": {"bg": "#0c0c16", "text": "#e9e9f2", "muted": "#8e8ea8", "grid": "#26263a",
              "main": "#8b7ff5", "second": "#39d6e0"},
@@ -21,7 +23,7 @@ ROWS = [
     ("Messages scrambled", "reinforce", "shuffled"),
     ("Messages cut", "reinforce", "silent"),
     ("Never had a signal", "cut", "success"),
-    ("They talk about new combinations", "reinforce", "unseen"),
+    ("They talk about a new crystal", "reinforce", "unseen_among_seen"),
 ]
 
 
@@ -51,7 +53,7 @@ def proof(summary: dict, theme: dict, path: Path) -> None:
         ax.text(
             106,
             y,
-            f"{int(cell['mean'] * 100 + 0.5)}%",
+            f"{whole(cell['mean'])}%",
             color=theme["text"],
             va="center",
             weight="bold",

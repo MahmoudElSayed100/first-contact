@@ -49,7 +49,8 @@ button:disabled { cursor: default; }
 .glyph circle { fill: currentColor; stroke: none; }
 .words { display: inline-flex; gap: 6px; font-size: 30px; color: var(--neon); }
 .word { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line); background: var(--card); }
-.word.empty { border-style: dashed; background: none; }
+.word.empty { border: 1px dashed var(--muted); background: none; }
+.panel:focus, .talk:focus { outline: none; }
 .words.small { font-size: 19px; gap: 3px; } .words.small .word { width: 28px; height: 28px; border-radius: 7px; }
 .silence { font: 400 14px var(--mono); color: var(--muted); }
 .speak { display: grid; gap: 11px; }
@@ -110,7 +111,8 @@ button:disabled { cursor: default; }
   .tabs { top: 56px; padding: 8px 6px 0; gap: 3px; font-size: 12.5px; } .tabs button { flex: 1; padding: 9px 2px; white-space: nowrap; }
   .panel { padding: 12px; width: calc(100% - 12px); bottom: max(6px, env(safe-area-inset-bottom)); border-radius: 14px; }
   .keys, .notes { grid-template-columns: repeat(4, 1fr); } .key { height: 48px; font-size: 28px; }
-  .notes label { grid-template-columns: auto 1fr; align-items: center; padding: 4px 4px 4px 8px; font-size: 22px; gap: 2px; } .notes select { font-size: 13px; }
+  .notes { gap: 5px; } .notes label { padding: 5px 2px 1px; font-size: 21px; gap: 0; } .notes select { font-size: 13px; padding: 2px 0; appearance: none; }
+  .decode .aside { flex: 1 1 190px; } .decode .panel, .panel > .decode { gap: 8px; }
   .line { font-size: 15.5px; } .crystal-labels button { font-size: 11.5px; padding: 4px 6px; white-space: normal; max-width: 86px; } .wide { display: none; }
   .aside, .big span { font-size: 13.5px; } .word { width: 40px; height: 40px; } .words { font-size: 26px; } .big b { font-size: 28px; }
 }

@@ -68,9 +68,10 @@ export function Evidence({ planets }: { planets: Planet[] | null }) {
           <Strip title="Crystals they had never seen"
             rows={[
               { label: "Familiar crystals", metric: cell(best, "success") },
-              { label: "New combinations", metric: cell(best, "unseen") },
+              { label: "New among familiar", metric: cell(best, "unseen_among_seen") },
+              { label: "All five new", metric: cell(best, "unseen") },
             ]}>
-            Fifteen crystals were kept out of training. The pairs cope with them far better than luck, and worse than with familiar ones.
+            Fifteen crystals were kept out of training. A new one hidden among familiar ones is the fair test: far better than luck, clearly worse than usual. Five new ones together are easier to tell apart.
           </Strip>
           <Strip title="Does it have words?"
             rows={[
@@ -93,7 +94,7 @@ export function Evidence({ planets }: { planets: Planet[] | null }) {
       </section>
 
       <section class="k-stage" id="how">
-        <Head tag="02 / HOW" first="Nobody taught them," rest="they only shared a score" icon="M8 6 2 12l6 6M16 6l6 6-6 6" />
+        <Head tag="02 / HOW" first="Nobody gave glyphs a meaning," rest="practice did" icon="M8 6 2 12l6 6M16 6l6 6-6 6" />
         <div class="k-grid">
           <div class="k-card" data-k-reveal>
             <h3>One knows, one acts</h3>
@@ -105,7 +106,7 @@ export function Evidence({ planets }: { planets: Planet[] | null }) {
           </div>
           <div class="k-card" data-k-reveal>
             <h3>What works, sticks</h3>
-            <p>After each batch of games, whatever helped the pair win becomes a little more likely. After thousands of games, glyphs start to stand for things.</p>
+            <p>After each game the Scout learns only whether they won. The Explorer is shown which crystal was right. Nobody ever says what a glyph means, yet after thousands of games glyphs start to stand for things.</p>
           </div>
         </div>
         <div class="k-grid facts">
@@ -121,20 +122,20 @@ export function Evidence({ planets }: { planets: Planet[] | null }) {
         <div class="k-grid">
           <div class="k-card" data-k-reveal>
             <h3>No understanding here</h3>
-            <p>These are two very small networks shaped by a score. They do not want anything or know what a crystal is. “Language” is short for a code that lets them win.</p>
+            <p>These are two very small networks trained to win one small game. They do not want anything or know what a crystal is. “Language” is short for a code that lets them win.</p>
           </div>
           <div class="k-card" data-k-reveal>
             <h3>The grammar is messy</h3>
             <p>
               A glyph rarely has one clean meaning.
               {lexicon && ` On ${home!.info.name}, a notebook with a single best meaning for every glyph wins only ${percent(winRate(fullNotebook(lexicon), lexicon))} of games.`}
-              {" "}New combinations drop to {percent(cell(best, "unseen").mean)}.
+              {" "}With a crystal they never trained on, pairs drop to {percent(cell(best, "unseen_among_seen").mean)}.
             </p>
           </div>
           <div class="k-card" data-k-reveal>
             <h3>Not a new idea</h3>
             <p>
-              Inspired by <a href="https://arxiv.org/abs/1612.07182">Lazaridou, Peysakhovich and Baroni</a>, whose agents played a game like this with photos. What is new here is that you can join in.{" "}
+              Built on ideas from <a href="https://arxiv.org/abs/1612.07182">Lazaridou, Peysakhovich and Baroni</a>, whose agents played a game like this with photos, and on the work that followed. None of the science here is new. This is a small version of it that you can walk into.{" "}
               <a href="https://github.com/MahmoudElSayed100/first-contact#credits">Full credits</a>
             </p>
           </div>

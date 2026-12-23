@@ -3,7 +3,8 @@ import { SEEN, type Deal } from "../game";
 import { deal, type Random } from "../game";
 import type { Message } from "../net";
 
-export const percent = (x: number) => `${Math.round(x * 100)}%`;
+/** Whole percent. Only a perfect record is called 100%. */
+export const percent = (x: number) => `${x < 1 ? Math.min(99, Math.round(x * 100)) : 100}%`;
 export const randomDeal = (random: Random = Math.random): Deal => deal(random, SEEN);
 export const pickOne = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
 

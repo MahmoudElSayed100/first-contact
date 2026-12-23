@@ -107,22 +107,34 @@ TABLE = (
 )
 
 
+SHOWN = (
+    "success",
+    "silent",
+    "shuffled",
+    "unseen_among_seen",
+    "unseen",
+    "phrasebook",
+    "phrasebook_by_luck",
+)
+
+
 def whole(share: float) -> int:
-    """Percent, rounding halves up like the website does."""
-    return int(share * 100 + 0.5)
+    """Percent, rounded like the website does: only a perfect record is called 100."""
+    return 100 if share == 1 else min(99, int(share * 100 + 0.5))
 
 
 def results_table(summary: dict) -> str:
     """The table in the README: mean over seeds, with the lowest and highest run in brackets."""
     lines = [
-        "| | Games won | Messages cut | Scrambled | New combinations "
-        "| Read glyph by glyph | Same, messages dealt at random | Topographic similarity |",
-        "|---|---|---|---|---|---|---|---|",
+        "| | Games won | Messages cut | Scrambled | One new crystal among familiar ones "
+        "| Five new ones | Read glyph by glyph | Same, messages dealt at random "
+        "| Topographic similarity |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for label, group in TABLE:
         cells = summary[group]
         row = [f"{label}, {cells['success']['n']} runs"]
-        for key in ("success", "silent", "shuffled", "unseen", "phrasebook", "phrasebook_by_luck"):
+        for key in SHOWN:
             c = cells[key]
             row.append(f"{whole(c['mean'])}% ({whole(c['min'])} to {whole(c['max'])})")
         row.append(f"{cells['topsim']['mean']:.2f}")

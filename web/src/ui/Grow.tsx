@@ -95,7 +95,7 @@ export function Grow({ stage }: { stage: Stage }) {
       <Practice key={seed} stage={stage} pair={pair} onSpeech={setSpeech} />
       {seed === null ? (
         <div class="bar">
-          <p class="line">Raise two new AIs <b>right here, in this tab</b>. Their language will be one nobody has ever seen.</p>
+          <p class="line">Raise two new AIs <b>right here, in this tab</b>. It takes about a minute, longer on a phone. Their language will be one nobody has ever seen.</p>
           <button type="button" class="k-btn primary" onClick={() => setSeed(Math.floor(Math.random() * 1e9))}>Start a new planet</button>
         </div>
       ) : (
@@ -115,7 +115,7 @@ export function Grow({ stage }: { stage: Stage }) {
           </div>
           <div class="bar">
             <span class="aside" aria-live="polite">
-              {failed ? "This browser would not start the training." : done ? "Fully grown. This exact language exists only here." : `Learning in this tab, ${percent((now?.step ?? 0) / PLAN.steps)} done.`}
+              {failed ? "This browser would not start the training." : done ? now.won < 0.85 ? "Time is up. This pair ended with a shaky language, which happens. Try another." : "Fully grown. This exact language exists only here." : `Learning in this tab, ${percent((now?.step ?? 0) / PLAN.steps)} done.`}
             </span>
             <span class="send">
               {done && <button type="button" class="k-btn primary" onClick={() => setTalking(true)}>Talk to them</button>}

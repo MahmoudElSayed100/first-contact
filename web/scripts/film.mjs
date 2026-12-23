@@ -78,7 +78,7 @@ if (shape === "preview") {
   await film(video ? 3.4 : 2.2, 1);
   await say("At first, every glyph is noise.");
   await film(video ? 2.6 : 1.8, 1.6);
-  await say("They only share a score. So they practise.");
+  await say("They practise. Nobody says what a glyph means.");
   await film(video ? 9 : 5, video ? 4 : 7, fluent);
   await say("And a language appears.");
   await film(video ? 4.2 : 2.6, 1.7);

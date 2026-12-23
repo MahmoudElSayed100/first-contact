@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { crystalName, type Deal } from "../game";
 import { GLYPHS } from "../glyphs";
 import { argmax, type Message } from "../net";
@@ -20,6 +20,9 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
   const [result, setResult] = useState<{ won: boolean; picked: number } | null>(null);
   const [score, setScore] = useState({ won: 0, played: 0 });
   const next = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const borrowed = useRef(false);
+  const ready = useRef<HTMLButtonElement>(null);
   const goal = game ? game.scene[game.target]! : 0;
 
   useEffect(() => {
@@ -73,9 +76,18 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
 
   useEffect(() => {
     if (phase === "over") next.current?.focus({ preventScroll: true });
+    // The button that was pressed is gone. Keep the keyboard in the game.
+    if (phase === "dealing" && document.activeElement === document.body) root.current?.focus({ preventScroll: true });
   }, [phase]);
 
+  // A full or borrowed message only has to be sent, so Enter should send it.
   useEffect(() => {
+    if ((draft.length === 3 || borrowed.current) && phase === "turn") ready.current?.focus({ preventScroll: true });
+    borrowed.current = false;
+  }, [draft, phase]);
+
+  // Before the next key press, not after the next paint: fast typists would lose glyphs.
+  useLayoutEffect(() => {
     if (role !== "scout") return;
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -92,7 +104,7 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
 
   const sounds = heard ?? [...draft, 0, 0].slice(0, 3);
   return (
-    <div class="talk">
+    <div class="talk" ref={root} tabIndex={-1}>
       <div class="bar">
         <Choice
           label="Your part"
@@ -134,7 +146,11 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
           <div class="keys" role="group" aria-label="Glyphs">
             {GLYPHS.map((g, i) => (
               <button key={g.name} type="button" class="key" aria-label={g.name} title={`${g.name} (${i + 1})`}
-                disabled={phase !== "turn" || draft.length >= 3} onClick={() => setDraft([...draft, i + 1])}>
+                disabled={phase !== "turn" || draft.length >= 3} onClick={(e) => {
+                  setDraft([...draft, i + 1]);
+                  // After a mouse click, Enter means "send", not "this glyph again".
+                  if (e.detail) root.current?.focus({ preventScroll: true });
+                }}>
                 <GlyphIcon token={i + 1} />
               </button>
             ))}
@@ -147,12 +163,15 @@ export function Talk({ stage, pair }: { stage: Stage; pair: Pair }) {
             {phase === "over" ? (
               <button ref={next} type="button" class="k-btn primary" onClick={() => setRound(round + 1)}>Next crystal</button>
             ) : (
-              <button type="button" class="k-btn primary" onClick={() => void send()} disabled={phase !== "turn" || !draft.length}>Send</button>
+              <button ref={ready} type="button" class="k-btn primary" onClick={() => void send()} disabled={phase !== "turn" || !draft.length}>Send</button>
             )}
             {result ? (
               <span class="aside">The Scout says <Words message={scout.say(goal)} small /></span>
             ) : (
-              <button type="button" class="quiet" disabled={phase !== "turn"} onClick={() => setDraft(scout.say(goal).filter((t) => t > 0))}>
+              <button type="button" class="quiet" disabled={phase !== "turn"} onClick={() => {
+                borrowed.current = true;
+                setDraft(scout.say(goal).filter((t) => t > 0));
+              }}>
                 Stuck? Use the Scout’s words
               </button>
             )}

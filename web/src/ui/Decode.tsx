@@ -103,7 +103,7 @@ export function Decode({ stage, planet }: { stage: Stage; planet: Planet }) {
     if (!token) return;
     const h = hint(lexicon, position, token)!;
     setNotes({ ...notes, [key(position, token)]: h.meaning });
-    setTip(`“${GLYPHS[token - 1]!.name}” here goes with ${MEANINGS[h.meaning]} in ${h.hits} of ${h.uses} crystals.`);
+    setTip(`“${GLYPHS[token - 1]!.name}” here: ${MEANINGS[h.meaning]}, ${h.hits} times in ${h.uses}.`);
   }
 
   const message = exam ? lexicon[exam.game.scene[exam.game.target]!]! : null;
@@ -130,7 +130,7 @@ export function Decode({ stage, planet }: { stage: Stage; planet: Planet }) {
       ) : (
         <>
           <div class="bar">
-            <p class="line"><b>Tap a crystal</b> to hear its name. Then note what each glyph might mean.</p>
+            <p class="line"><b>Tap a crystal</b> to hear its name.<span class="wide"> Then note what each glyph might mean.</span></p>
             <button type="button" class="quiet" disabled={busy} onClick={() => setRound(round + 1)}>New crystals</button>
           </div>
           {heard.length > 0 && (
@@ -167,7 +167,7 @@ export function Decode({ stage, planet }: { stage: Stage; planet: Planet }) {
           </div>
           <div class="bar">
             <span class="aside" aria-live="polite">
-              {tip ? `${tip} ` : ""}Your notes alone would win <b>{percent(alone)}</b> of games. Guessing: 20%. Every hint: {percent(ceiling)}.
+              {tip ? `${tip} ` : ""}Your notes would win <b>{percent(alone)}</b> of games. Guessing wins 20%, all hints {percent(ceiling)}.
             </span>
             <button type="button" class="k-btn primary" disabled={busy} onClick={() => ask({ won: 0, played: 0 })}>Test me</button>
           </div>

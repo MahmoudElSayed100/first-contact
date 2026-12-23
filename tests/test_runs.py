@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from firstcontact.experiments import GROUPS, RUNS, results_table, summarise
+from firstcontact.experiments import GROUPS, RUNS, results_table, summarise, whole
 from firstcontact.train import Config, snapshot_steps, train
 
 
@@ -51,3 +51,7 @@ def test_the_website_runs_the_logged_planets():
     for planet in json.loads((root / "firstcontact/planets.json").read_text()):
         log = json.loads((RUNS / planet["group"] / f"seed{planet['seed']}.json").read_text())
         assert fixtures[planet["id"]][-1]["lexicon"] == log["lexicon"]
+
+
+def test_only_a_perfect_record_is_called_100():
+    assert [whole(x) for x in (0.665, 0.9955, 0.99999, 1)] == [67, 99, 99, 100]

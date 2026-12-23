@@ -1,1 +1,1 @@
-"""Two small networks, one shared score, and a channel of eight meaningless glyphs."""
+"""Two small networks, one game to win together, and a channel of eight meaningless glyphs."""

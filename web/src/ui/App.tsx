@@ -136,12 +136,18 @@ export function App() {
     return () => watcher.disconnect();
   }, [stage, mode, planets]);
 
+  // The button that started the game is gone, so hand its focus to the game.
+  const playing = mode !== null;
+  useEffect(() => {
+    if (playing) panel.current?.focus({ preventScroll: true });
+  }, [playing]);
+
   const home = planets?.[0];
   const ready = stage && planets && home;
 
   return (
     <>
-      <section class={`game ${mode ? "playing" : "waiting"}`} id="play" ref={game}>
+      <section aria-label="The game" class={`game ${mode ? "playing" : "waiting"}`} id="play" ref={game}>
         <div class="scene" ref={host} />
         {!mode && (
           <header class="k-hero">
@@ -149,12 +155,12 @@ export function App() {
               <p class="k-pre"><k-glitch>// TWO AIS, NO SHARED LANGUAGE</k-glitch></p>
               <h1><k-title>First<br /><b>Contact</b></k-title></h1>
               <div class="k-sub">
-                <k-typed lines="> nobody taught them a word|> they only shared a score|> now it is your turn to talk" />
+                <k-typed lines="> nobody taught them a word|> nobody told them what a glyph means|> now it is your turn to talk" />
                 <p>Two small AIs had to work together to win. So they made up a language. Can you learn it?</p>
               </div>
               <div class="k-cta">
-                <button type="button" class="k-btn primary" disabled={!ready} onClick={() => go("talk")}>{ready ? "Talk to them" : "Loading"}</button>
-                <button type="button" class="k-btn ghost" disabled={!ready} onClick={() => go("watch")}>Watch it begin</button>
+                <button type="button" class="k-btn primary" disabled={!ready} onClick={() => go("watch")}>{ready ? "Watch it begin" : error ? "Not available here" : "Loading"}</button>
+                <button type="button" class="k-btn ghost" disabled={!ready} onClick={() => go("talk")}>Talk to them</button>
                 <button type="button" class="k-btn ghost term" onClick={() => kit.current?.openTerminal()}>
                   <span class="k-mouse">press <kbd class="k-key">T</kbd></span> open terminal
                 </button>
@@ -175,7 +181,7 @@ export function App() {
                   }}>{m.label}</button>
               ))}
             </nav>
-            <div class="panel" ref={panel}>
+            <div class="panel" ref={panel} tabIndex={-1}>
               {mode === "talk" && <Talk stage={stage} pair={home.at(home.last)} />}
               {mode === "watch" && <Watch stage={stage} planet={home} />}
               {mode === "decode" && <Decode stage={stage} planet={home} />}

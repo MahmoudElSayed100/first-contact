@@ -63,3 +63,9 @@ def test_mixed_scenes_hide_an_unseen_target_among_seen_crystals():
     unseen = torch.isin(scenes, HELD_OUT)
     assert (unseen.sum(1) == 1).all()
     assert (unseen.float().argmax(1) == target).all()
+
+
+def test_five_new_crystals_are_easier_to_tell_apart_than_familiar_ones():
+    """Why the README leads with one new crystal among familiar ones."""
+    assert len({tuple(a) for a in ATTRIBUTES[HELD_OUT][:, :2].tolist()}) == len(HELD_OUT)
+    assert len({tuple(a) for a in ATTRIBUTES[SEEN][:, :2].tolist()}) < len(SEEN)

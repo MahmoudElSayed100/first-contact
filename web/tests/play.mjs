@@ -1,0 +1,138 @@
+// Plays every mode of the built site in a real Chrome, with the mouse and the keyboard, on a
+// desktop and a phone. Needs `npm run build` first, and CHROME_PATH.
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+
+const server = await preview({ preview: { port: 4177 } });
+const url = `http://localhost:${server.httpServer.address().port}/first-contact/#film`; // #film exposes the stage
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+});
+const errors = [];
+
+async function visit(options, play = true) {
+  const page = await (await browser.newContext(options)).newPage();
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(url);
+  await page.waitForSelector(".k-cta .primary:not(:disabled)");
+  if (!play) return page;
+  // The scene runs eightfold and undrawn. Only what the game does is under test here.
+  await page.evaluate(() => {
+    const { stage } = window;
+    stage.manual = true;
+    stage.render = () => {};
+    setInterval(() => { for (let i = 0; i < 4; i++) stage.tick(0.02); }, 10);
+  });
+  await page.locator(".k-cta .primary").click();
+  return page;
+}
+const tab = (page, name) => page.locator(".tabs button", { hasText: name }).click();
+const crystal = async (page, i) => {
+  await page.waitForTimeout(200); // the new crystals, not the ones from before
+  await page.waitForFunction(() => window.stage.onPick);
+  await page.locator(".crystal-labels button").nth(i).press("Enter");
+};
+const focused = (page, text) => page.waitForFunction((t) => document.activeElement.textContent.startsWith(t), text);
+const text = (page, selector) => page.locator(selector).innerText();
+
+/** Say what the Scout would say. A trained pair should mostly understand. */
+async function speak(page, rounds) {
+  for (let i = 0; i < rounds; i++) {
+    await page.locator("text=Stuck?").click();
+    await focused(page, "Send"); // three glyphs: Enter sends
+    await page.keyboard.press("Enter");
+    await focused(page, "Next crystal");
+    if (i < rounds - 1) await page.keyboard.press("Enter");
+  }
+  return Number((await text(page, ".talk .score")).match(/Understood (\d+)/)[1]);
+}
+
+async function modes(options) {
+  const page = await visit(options);
+  await page.waitForFunction(() => document.activeElement.classList.contains("panel")); // not lost with the button
+
+  await page.locator("text=Cut it").click();
+  await page.locator(".watch input").focus();
+  await page.keyboard.press("End");
+  assert.match(await text(page, ".big b"), /^(19|20|21)%$/, "a cut wire means guessing");
+  await page.locator("text=Signal on").click();
+  assert.equal(await text(page, ".big b"), "99%");
+
+  await tab(page, "Talk");
+  const first = page.locator(".key").first();
+  await first.click();
+  assert.equal(await page.locator(".slots .word:not(.empty)").count(), 1);
+  await page.keyboard.press("Enter"); // after a mouse click Enter sends the message
+  await focused(page, "Next crystal");
+  await page.keyboard.press("Enter");
+  assert((await speak(page, 4)) >= 3, "the Explorer understands the Scout's words");
+  await page.locator("text=I listen").click();
+  await page.locator("text=Tap it.").waitFor();
+  await crystal(page, 3);
+  await focused(page, "Next message");
+
+  await tab(page, "Decode");
+  await crystal(page, 0);
+  await page.locator(".heard li").waitFor();
+  const hint = page.locator("text=Give me a hint");
+  while (await hint.isEnabled()) await hint.click();
+  const cramped = await page.locator(".notes select").evaluateAll((all) => all.filter((s) => {
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.font = getComputedStyle(s).font;
+    return pen.measureText(s.selectedOptions[0].text).width > s.clientWidth - 2;
+  }).map((s) => s.selectedOptions[0].text));
+  assert.deepEqual(cramped, [], "every note can be read in full");
+  // The crystals of the test used to vanish as soon as it began.
+  await page.locator("text=Test me").click();
+  for (let i = 0; i < 5; i++) {
+    await page.locator("text=Which one does the Scout mean?").waitFor();
+    await crystal(page, 2);
+    await page.locator(".exam .primary").click();
+  }
+  await page.locator("text=Test me").waitFor();
+
+  await tab(page, "Collide");
+  const rates = (await page.locator(".meet td button").allInnerTexts()).map(parseFloat);
+  assert(rates[0] > 95 && rates[3] > 95 && rates[1] < 35 && rates[2] < 35, `home pairs fluent, strangers lost: ${rates}`);
+  await page.close();
+}
+
+async function grow() {
+  const page = await visit({ viewport: { width: 1280, height: 760 } });
+  await tab(page, "Grow");
+  await page.locator("text=Start a new planet").click();
+  // Talking to a pair you grew used to hang: the practice game cleared the stage behind it.
+  await page.locator(".grow >> text=Talk to them").click({ timeout: 240_000 });
+  assert((await speak(page, 4)) >= 2, "the new pair understands its own words");
+  await page.close();
+}
+
+/** Scrolling the planet out of sight stops the drawing. */
+async function rest() {
+  const page = await visit({ viewport: { width: 700, height: 500 } }, false);
+  const ticks = (seconds) => page.evaluate(async (s) => {
+    const { stage } = window;
+    const tick = stage.tick;
+    let n = 0;
+    stage.tick = (dt) => { n++; };
+    await new Promise((r) => setTimeout(r, s * 1000));
+    stage.tick = tick;
+    return n;
+  }, seconds);
+  assert((await ticks(1)) > 0);
+  await page.evaluate(() => document.querySelector("#limits").scrollIntoView({ behavior: "instant" }));
+  await page.waitForTimeout(500);
+  assert.equal(await ticks(1), 0);
+  await page.close();
+}
+
+const phone = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" };
+await Promise.all([modes({ viewport: { width: 1280, height: 760 } }), modes(phone), grow(), rest()]);
+assert.deepEqual(errors, []);
+console.log("every mode plays, no script errors");
+await browser.close();
+process.exit(0);

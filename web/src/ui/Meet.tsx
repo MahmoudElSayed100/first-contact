@@ -47,7 +47,7 @@ export function Meet({ stage, planets, onPair }: { stage: Stage; planets: Planet
       <p class="line">
         {pair[0] === pair[1]
           ? <>Both grew up on <b>{from.info.name}</b>. They understand each other.</>
-          : <>A Scout from <b>{from.info.name}</b> meets an Explorer from <b>{to.info.name}</b>. Same game, different language.</>}
+          : <>A Scout from <b>{from.info.name}</b> meets an Explorer from <b>{to.info.name}</b>. Same game, different language, so they do about as well as guessing (20%).</>}
       </p>
       <div class="cols">
         <table>

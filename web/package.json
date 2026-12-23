@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "play": "node tests/play.mjs",
     "film": "node scripts/film.mjs"
   },
   "dependencies": {
